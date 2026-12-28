@@ -17,7 +17,6 @@ RUN addgroup -g 65532 nonroot && \
 # setup the build
 ARG PKG=github.com/traefik/traefik/v3
 ARG TAG
-ARG TARGETARCH
 ARG TRAEFIK_SRC_SHA256
 
 # Download and extract Release src tarball, we do this instead of cloning because the
@@ -39,11 +38,9 @@ RUN --mount=type=cache,id=gomod,target=/go/pkg/mod \
     -X github.com/traefik/traefik/v3/pkg/version.Version=${TAG} \
     -X github.com/traefik/traefik/v3/pkg/version.Codename=$CODENAME \
     -X github.com/traefik/traefik/v3/pkg/version.BuildDate=$(date -u '+%Y-%m-%d_%I:%M:%S%p')" \
-    go-build-static.sh -gcflags=-trimpath=${GOPATH}/src -o bin/traefik ./cmd/traefik
+    GOFIPS140=v1.26.0 go-build-static.sh -gcflags=-trimpath=${GOPATH}/src -o bin/traefik ./cmd/traefik
 RUN go-assert-static.sh bin/*
-RUN if [ "${TARGETARCH}" = "amd64" ]; then \
-        go-assert-boring.sh bin/* ; \
-    fi
+RUN go-assert-fips.sh bin/traefik
 RUN install -s bin/* /usr/local/bin
 RUN traefik version
 
